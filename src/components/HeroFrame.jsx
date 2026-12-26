@@ -51,7 +51,7 @@ export default function HeroFrame({ html, width = 390, height = 844, debounce = 
           visibility: scale ? 'visible' : 'hidden',
         }}
       >
-        <iframe title={title} srcDoc={src} sandbox="allow-same-origin" loading={lazy ? 'lazy' : 'eager'} tabIndex={-1} />
+        <iframe title={title} srcDoc={src} sandbox="allow-same-origin allow-scripts" loading={lazy ? 'lazy' : 'eager'} tabIndex={-1} />
       </div>
     </div>
   );

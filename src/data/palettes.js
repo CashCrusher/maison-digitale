@@ -1,7 +1,7 @@
 // 47 palettes contrôlées : 34 palettes métier + 13 palettes inspirées des codes des grandes marques SaaS
 // (sans reprendre leurs noms ni leurs logos). Chaque palette : fond, surface, encre, encre secondaire,
 // accent (bouton) et encre du bouton. Les ratios de contraste sont calculés dans l'app (src/lib/color.js).
-const pal = (id, nom, categorie, usage, tone, bg, surface, ink, muted, accent, accentInk, secteur) => ({
+const pal = (id, nom, categorie, usage, tone, bg, surface, ink, muted, accent, accentInk, secteur, note) => ({
   id,
   nom,
   categorie,
@@ -9,6 +9,7 @@ const pal = (id, nom, categorie, usage, tone, bg, surface, ink, muted, accent, a
   secteur: secteur || categorie,
   tone,
   colors: { bg, surface, ink, muted, accent, accentInk },
+  ...(note ? { note } : {}),
 });
 
 export const PALETTES = [
@@ -63,6 +64,13 @@ export const PALETTES = [
   pal('menthe-doc', 'Menthe doc', 'dev', 'Documentation et API : fond menthe très pâle, encre forêt, accent vert lisible.', 'clair', '#f5faf7', '#ffffff', '#0e1f18', '#4b6057', '#0b7a52', '#ffffff'),
   pal('lettre-du-matin', 'Lettre du matin', 'PME', 'Newsletter et contenu : papier chaud, encre douce, vert bouteille pour l’abonnement.', 'clair', '#fffdf6', '#ffffff', '#1b1a14', '#5b5747', '#1f6f4a', '#ffffff'),
   pal('etincelle-ia', 'Étincelle IA', 'IA', 'Assistant ou agent IA : violet nuit et lavande claire, lisible sans clinquant.', 'sombre', '#0b0a12', '#141222', '#f4f2ff', '#aaa5c4', '#b79cff', '#160f2e'),
+
+  // ————— Ajoutées depuis le rapport « Landing pages » (26 déc. 2026) — 5 palettes nommées
+  pal('confiance', 'Confiance', 'fintech', 'Services B2B, banque, assurance, santé : blanc net, encre marine, un seul bleu pour agir.', 'clair', '#ffffff', '#f8fafc', '#0f172a', '#475569', '#1d4ed8', '#ffffff', 'Fintech'),
+  pal('chaleureux', 'Chaleureux', 'PME', 'Artisan, alimentation, accueil, services de proximité : papier chaud, encre brune, orange terre cuite.', 'clair', '#faf7f2', '#ffffff', '#292524', '#57534e', '#c2410c', '#ffffff', 'Artisans & PME'),
+  pal('nature', 'Nature', 'éco', 'Éco, agriculture, randonnée, énergie : fond vert très pâle, encre forêt, bouton vert profond.', 'clair', '#f4f7f2', '#ffffff', '#1a2e1a', '#4b5e4b', '#15803d', '#ffffff', 'Éco'),
+  pal('creatif-violet', 'Créatif', 'créatif', 'Studio, design, IA créative : lavande pâle, prune profond, violet franc pour l’action.', 'clair', '#faf5ff', '#ffffff', '#2e1065', '#5b4b7a', '#6d28d9', '#ffffff', 'Créatif'),
+  pal('sombre-violet', 'Sombre', 'IA', 'Produit tech ou IA en mode sombre : noir bleuté, texte clair, violet pour l’action.', 'sombre', '#0b0b10', '#14141c', '#f4f4f5', '#a1a1aa', '#7c3aed', '#ffffff', 'Tech / Dév', 'Bouton éclairci : #7c3aed au lieu du #6d28d9 du rapport, pour atteindre 5,70:1 avec le texte blanc et 3,45:1 sur le fond #0b0b10 (le violet d’origine plafonnait à 2,76:1 sur ce fond).'),
 ];
 
 export function paletteById(id) {

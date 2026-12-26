@@ -3,7 +3,7 @@ import HeroFrame from '../components/HeroFrame.jsx';
 import { BACKGROUNDS, backgroundById } from '../data/backgrounds.js';
 import { FONT_PAIRS, fontPair } from '../data/fonts.js';
 import { PALETTES, paletteById } from '../data/palettes.js';
-import { LAYOUTS, PROOF_TYPES, VISUALS, MENUS, PREUVE_PLACES, layoutLabel, proofLabel, visualLabel, menuLabel, preuveLabel } from '../data/templates.js';
+import { LAYOUTS, PROOF_TYPES, VISUALS, MENUS, PREUVE_PLACES, NAV_TYPES, layoutLabel, proofLabel, visualLabel, menuLabel, preuveLabel, navTypeInfo } from '../data/templates.js';
 import { applyBackground, applyFont, applyPalette } from '../lib/apply.js';
 import { buildHeroHtml, contrastChecks, heroFileName } from '../lib/hero.js';
 import { buildPrompt } from '../lib/prompt.js';
@@ -54,7 +54,27 @@ export default function Editor({ state, setState, saved, setSaved, toast }) {
   const p = c.proof;
   const ch = state.chrome || { menu: 'simple', annonce: '', preuve: 'inline', compteur: false };
   const stats = Array.isArray(state.stats) && state.stats.length ? state.stats : [{ v: '10 000', l: 'équipes équipées' }, { v: '4,8/5', l: 'de satisfaction' }, { v: '99,9 %', l: 'de disponibilité' }];
-  const setChrome = (patch) => setState((s) => ({ ...s, chrome: { menu: 'simple', annonce: '', preuve: 'inline', compteur: false, ...(s.chrome || {}), ...patch } }));
+  const chFull = { menu: 'simple', navType: 'auto', annonce: '', preuve: 'inline', compteur: false, inlineAt: null, sideImages: null, videoPoster: null, videoUrl: '', image: null, ...ch };
+  const navType = chFull.navType;
+  const navInfo = navTypeInfo(navType);
+  const calc = { label: 'Montant', min: 0, max: 100, step: 1, value: 50, resultLabel: 'Résultat', resultPrefix: '', resultSuffix: '', factor: 1, note: '', ...(state.calc || {}) };
+  const split = { badge: '', title: 'Un second public, un second bouton', subtitle: '', cta: 'Découvrir', risk: '', ...(state.split || {}) };
+  const titleWords = String(c.title || '').trim().split(/\s+/).filter(Boolean);
+  const inlineAt = Array.isArray(chFull.inlineAt) ? chFull.inlineAt : [1, Math.max(2, titleWords.length - 2)];
+  const setChrome = (patch) => setState((s) => ({ ...s, chrome: { menu: 'simple', navType: 'auto', annonce: '', preuve: 'inline', compteur: false, ...(s.chrome || {}), ...patch } }));
+  const setCalc = (patch) => setState((s) => ({ ...s, calc: { ...(s.calc || {}), ...patch } }));
+  const setSplit = (patch) => setState((s) => ({ ...s, split: { ...(s.split || {}), ...patch } }));
+  const photos = useMemo(() => BACKGROUNDS.filter((b) => b.kind === 'photo'), []);
+  const setInlineAt = (idx, pos) => {
+    const next = [inlineAt[0] || 1, inlineAt[1] || 2];
+    next[idx] = Math.max(1, Math.min(titleWords.length - 1, Number(pos) || 1));
+    setChrome({ inlineAt: next });
+  };
+  const setSideImage = (idx, id) => {
+    const base = Array.isArray(chFull.sideImages) && chFull.sideImages.length >= 4 ? [...chFull.sideImages] : ['photo-21', 'photo-15', 'photo-33', 'photo-03'];
+    base[idx] = id;
+    setChrome({ sideImages: base });
+  };
   const setStat = (i, patch) => setState((s) => {
     const base = Array.isArray(s.stats) && s.stats.length ? s.stats.map((x) => ({ ...x })) : [{ v: '10 000', l: 'équipes équipées' }, { v: '4,8/5', l: 'de satisfaction' }, { v: '99,9 %', l: 'de disponibilité' }];
     base[i] = { ...base[i], ...patch };
@@ -359,9 +379,11 @@ export default function Editor({ state, setState, saved, setSaved, toast }) {
             </label>
             <label className="field">
               <span>
-                Taille du titre sur desktop : <b>{state.titleSize} px</b> (mobile {Math.min(44, Math.max(30, Math.round(state.titleSize * 0.58)))} px)
+                Taille du titre sur desktop : <b>{state.titleSize} px</b> (mobile{' '}
+                {state.layout === 'typo' ? Math.min(56, Math.max(34, Math.round(state.titleSize * 0.44))) : Math.min(52, Math.max(30, Math.round(state.titleSize * 0.58)))} px)
               </span>
-              <input type="range" min="38" max="90" step="1" value={state.titleSize} onChange={(e) => set({ titleSize: Number(e.target.value) })} />
+              <input type="range" min="38" max="110" step="1" value={state.titleSize} onChange={(e) => set({ titleSize: Number(e.target.value) })} />
+              <small className="hint">Repère : 56 à 80 px sur bureau, environ 36 px sur mobile pour un hero courant ; jusqu’à 100 px pour une disposition typographique.</small>
             </label>
             <label className="field">
               <span>
@@ -377,15 +399,28 @@ export default function Editor({ state, setState, saved, setSaved, toast }) {
               <h3>Structure du hero</h3>
             </div>
             <label className="field">
-              <span>Menu</span>
-              <select value={ch.menu} onChange={(e) => setChrome({ menu: e.target.value })}>
-                {MENUS.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.label}
+              <span>Barre de navigation</span>
+              <select value={navType} onChange={(e) => setChrome({ navType: e.target.value })}>
+                {NAV_TYPES.map((n) => (
+                  <option key={n.id} value={n.id}>
+                    {n.label}
                   </option>
                 ))}
               </select>
+              <small className="hint">Quand l’utiliser : {navInfo.quand}</small>
             </label>
+            {navType === 'auto' ? (
+              <label className="field">
+                <span>Menu (style du modèle)</span>
+                <select value={ch.menu} onChange={(e) => setChrome({ menu: e.target.value })}>
+                  {MENUS.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
             <label className="field">
               <span>Place de la preuve</span>
               <select value={ch.preuve} onChange={(e) => setChrome({ preuve: e.target.value })}>
@@ -423,6 +458,184 @@ export default function Editor({ state, setState, saved, setSaved, toast }) {
               </div>
             ) : null}
           </section>
+
+          {state.layout === 'split-screen' ? (
+            <section className="panel">
+              <div className="panel-head">
+                <h3>Deuxième moitié (split screen)</h3>
+              </div>
+              <label className="field">
+                <span>Pastille</span>
+                <input type="text" value={split.badge} onChange={(e) => setSplit({ badge: e.target.value })} placeholder="Pour les lecteurs" />
+              </label>
+              <label className="field">
+                <span>Titre du second public</span>
+                <textarea rows={2} value={split.title} onChange={(e) => setSplit({ title: e.target.value })} />
+              </label>
+              <label className="field">
+                <span>Sous-titre du second public</span>
+                <textarea rows={2} value={split.subtitle} onChange={(e) => setSplit({ subtitle: e.target.value })} />
+              </label>
+              <label className="field">
+                <span>Bouton du second public</span>
+                <input type="text" value={split.cta} onChange={(e) => setSplit({ cta: e.target.value })} />
+              </label>
+              <label className="field">
+                <span>Réducteur de risque du second public</span>
+                <input type="text" value={split.risk} onChange={(e) => setSplit({ risk: e.target.value })} />
+              </label>
+            </section>
+          ) : null}
+
+          {state.layout === 'interactif' ? (
+            <section className="panel">
+              <div className="panel-head">
+                <h3>Calculateur interactif</h3>
+              </div>
+              <p className="hint">Le curseur et le résultat fonctionnent dans l’aperçu et dans l’export HTML seul (sans librairie).</p>
+              <label className="field">
+                <span>Libellé du curseur</span>
+                <input type="text" value={calc.label} onChange={(e) => setCalc({ label: e.target.value })} />
+              </label>
+              <div className="field-3">
+                <label className="field">
+                  <span>Minimum</span>
+                  <input type="number" value={calc.min} onChange={(e) => setCalc({ min: Number(e.target.value) })} />
+                </label>
+                <label className="field">
+                  <span>Maximum</span>
+                  <input type="number" value={calc.max} onChange={(e) => setCalc({ max: Number(e.target.value) })} />
+                </label>
+                <label className="field">
+                  <span>Pas</span>
+                  <input type="number" value={calc.step} onChange={(e) => setCalc({ step: Number(e.target.value) })} />
+                </label>
+              </div>
+              <div className="field-2">
+                <label className="field">
+                  <span>Valeur de départ</span>
+                  <input type="number" value={calc.value} onChange={(e) => setCalc({ value: Number(e.target.value) })} />
+                </label>
+                <label className="field">
+                  <span>Multiplicateur (résultat = valeur × …)</span>
+                  <input type="number" step="0.001" value={calc.factor} onChange={(e) => setCalc({ factor: Number(e.target.value) })} />
+                </label>
+              </div>
+              <label className="field">
+                <span>Libellé du résultat</span>
+                <input type="text" value={calc.resultLabel} onChange={(e) => setCalc({ resultLabel: e.target.value })} />
+              </label>
+              <div className="field-2">
+                <label className="field">
+                  <span>Préfixe du résultat</span>
+                  <input type="text" value={calc.resultPrefix} onChange={(e) => setCalc({ resultPrefix: e.target.value })} placeholder="≈ " />
+                </label>
+                <label className="field">
+                  <span>Suffixe du résultat</span>
+                  <input type="text" value={calc.resultSuffix} onChange={(e) => setCalc({ resultSuffix: e.target.value })} placeholder=" €" />
+                </label>
+              </div>
+              <label className="field">
+                <span>Note sous le résultat</span>
+                <input type="text" value={calc.note} onChange={(e) => setCalc({ note: e.target.value })} placeholder="Estimation indicative…" />
+              </label>
+            </section>
+          ) : null}
+
+          {state.layout === 'video' ? (
+            <section className="panel">
+              <div className="panel-head">
+                <h3>Vidéo</h3>
+              </div>
+              <label className="field">
+                <span>Image d’aperçu (poster)</span>
+                <select value={chFull.videoPoster || 'photo-22'} onChange={(e) => setChrome({ videoPoster: e.target.value })}>
+                  {photos.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.nom}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span>Adresse du fichier vidéo (facultatif, .mp4)</span>
+                <input type="text" value={chFull.videoUrl || ''} onChange={(e) => setChrome({ videoUrl: e.target.value })} placeholder="https://…/demo.mp4" />
+                <small className="hint">Laisse vide pour un bouton de démonstration avec le poster, sans fichier externe : rien ne charge en dehors de l’image.</small>
+              </label>
+            </section>
+          ) : null}
+
+          {state.layout === 'image-hauteur' ? (
+            <section className="panel">
+              <div className="panel-head">
+                <h3>Image pleine hauteur</h3>
+              </div>
+              <label className="field">
+                <span>Photo de droite</span>
+                <select value={chFull.image || 'photo-02'} onChange={(e) => setChrome({ image: e.target.value })}>
+                  {photos.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.nom}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </section>
+          ) : null}
+
+          {state.layout === 'titre-images' ? (
+            <section className="panel">
+              <div className="panel-head">
+                <h3>Images dans le titre</h3>
+              </div>
+              <p className="hint">Deux mots du titre sont remplacés par une capsule (marque) et une vignette (interface). Le texte d’origine reste lu par les lecteurs d’écran.</p>
+              <div className="field-2">
+                <label className="field">
+                  <span>Mot remplacé par la capsule</span>
+                  <select value={inlineAt[0] || 1} onChange={(e) => setInlineAt(0, e.target.value)}>
+                    {titleWords.map((w, i) => (
+                      <option key={i} value={i} disabled={i === 0 || i === titleWords.length - 1}>
+                        {i + 1}. {w}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="field">
+                  <span>Mot remplacé par la vignette</span>
+                  <select value={inlineAt[1] || 2} onChange={(e) => setInlineAt(1, e.target.value)}>
+                    {titleWords.map((w, i) => (
+                      <option key={i} value={i} disabled={i === 0 || i === titleWords.length - 1}>
+                        {i + 1}. {w}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            </section>
+          ) : null}
+
+          {state.layout === 'centre-images' ? (
+            <section className="panel">
+              <div className="panel-head">
+                <h3>Images qui encadrent le texte</h3>
+              </div>
+              {[0, 1, 2, 3].map((i) => {
+                const cur = Array.isArray(chFull.sideImages) && chFull.sideImages[i] ? chFull.sideImages[i] : ['photo-21', 'photo-15', 'photo-33', 'photo-03'][i];
+                return (
+                  <label key={i} className="field">
+                    <span>{i < 2 ? `Image gauche ${i + 1}` : `Image droite ${i - 1}`}</span>
+                    <select value={cur} onChange={(e) => setSideImage(i, e.target.value)}>
+                      {photos.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.nom}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                );
+              })}
+            </section>
+          ) : null}
 
           <section className="panel">
             <div className="panel-head">
@@ -522,7 +735,7 @@ export default function Editor({ state, setState, saved, setSaved, toast }) {
               Fermer
             </button>
           </div>
-          <iframe className="modal-frame" title="Aperçu plein écran" srcDoc={html} sandbox="allow-same-origin" />
+          <iframe className="modal-frame" title="Aperçu plein écran" srcDoc={html} sandbox="allow-same-origin allow-scripts" />
         </div>
       ) : null}
     </div>

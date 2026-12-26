@@ -24,6 +24,8 @@ export const TYPE_LABELS = {
   marque: 'Fond de marque',
   metal: 'Texture métallique',
   damier: 'Damier / échelle',
+  mesh: 'Mesh / aurore doux',
+  transition: 'Transition de sections',
 };
 
 const ALL = ['center', 'split-left', 'split-right', 'image-bg', 'form', 'bento'];
@@ -303,9 +305,76 @@ const PHOTOS = PHOTO_DEFS.map((row, i) => {
   };
 });
 
-export const BACKGROUNDS = [...CSS_BACKGROUNDS, ...DESIGN_BACKGROUNDS, ...PRODUCT_BACKGROUNDS, ...PHOTOS];
-export const CSS_BACKGROUND_COUNT = CSS_BACKGROUNDS.length;
-export const DESIGN_COUNT = DESIGN_BACKGROUNDS.length;
+// ————————————————————————————— Ajouts v3 (rapport « Landing pages », 26 déc. 2026).
+// Les 149 fonds existants ne sont pas modifiés : on ajoute 9 fonds (7 CSS + 2 en design).
+const ALL_LAYOUTS = [
+  'center', 'split-left', 'split-right', 'image-bg', 'form', 'bento',
+  'horizontal', 'titre-images', 'centre-visuel', 'centre-images', 'typo', 'split-screen', 'video', 'interactif', 'image-hauteur',
+];
+
+const V3_CSS = [
+  {
+    id: 'deg-luminous-clair', nom: 'Luminous Blue clair', kind: 'css', type: 'Dégradé', tone: 'clair', ambiance: 'Lumineux', layouts: ALL_LAYOUTS, base: '#eef3ff',
+    source: 'inspiré de Luminous Blue, couleur de l’année 2027 (WGSN × Coloro, code 125-28-38)',
+    css: 'background-image: linear-gradient(160deg, #f5f8ff 0%, #dbe6ff 58%, #c6d7ff 100%);',
+    precaution: 'Bleu électrique adouci en version claire : garde une encre foncée (marine ou noire) sur ce fond.',
+  },
+  {
+    id: 'deg-luminous-nuit', nom: 'Luminous Blue nuit', kind: 'css', type: 'Dégradé', tone: 'sombre', ambiance: 'Nuit', layouts: ALL_LAYOUTS, base: '#0b1836',
+    source: 'inspiré de Luminous Blue, couleur de l’année 2027 (WGSN × Coloro, code 125-28-38)',
+    css: 'background-image: linear-gradient(165deg, #09152f 0%, #132c63 55%, #1b3f8d 100%);',
+    precaution: 'Sur le bas du dégradé, le bleu s’éclaircit : un texte blanc reste lisible, un texte gris pâle peut perdre du contraste.',
+  },
+  {
+    id: 'deg-violet-135', nom: 'Violet 135° (recette du rapport)', kind: 'css', type: 'Dégradé', tone: 'sombre', ambiance: 'Nuit', layouts: ALL_LAYOUTS, base: '#1e1b4b',
+    source: 'Rapport Landing pages (26 déc. 2026) — recette CSS exacte : linear-gradient(135deg, #1e1b4b, #6d28d9)',
+    css: 'background-image: linear-gradient(135deg, #1e1b4b 0%, #6d28d9 100%);',
+    precaution: 'Dégradé très soutenu : texte blanc obligatoire, et évite d’y poser un bouton violet (il se fondirait dans le fond).',
+  },
+  {
+    id: 'mesh-aurora-recette', nom: 'Aurora radial (recette du rapport)', kind: 'css', type: 'Mesh / aurore doux', tone: 'clair', ambiance: 'Lumineux', layouts: ALL_LAYOUTS, base: '#ffffff',
+    source: 'Rapport Landing pages (26 déc. 2026) — recette CSS exacte : aurora radial #c7d2fe / #fbcfe8 sur blanc',
+    css: 'background-image: radial-gradient(60% 65% at 18% 20%, rgba(199,210,254,.90), transparent 62%), radial-gradient(55% 60% at 84% 24%, rgba(251,207,232,.85), transparent 62%), radial-gradient(70% 60% at 50% 102%, rgba(199,210,254,.55), transparent 70%);',
+    precaution: 'Contraste inégal : le lavande et le rose sont pâles. À utiliser avec un voile clair ou un texte très contrasté (encre foncée). Version deux teintes maximum, sans boules violettes.',
+  },
+  {
+    id: 'mesh-aurora-nuit', nom: 'Aurora nuit douce', kind: 'css', type: 'Mesh / aurore doux', tone: 'sombre', ambiance: 'Nuit', layouts: ALL_LAYOUTS, base: '#0a0c18',
+    source: '21st.dev — Aurora Background (Manu Arora)',
+    css: 'background-image: radial-gradient(60% 65% at 20% 18%, rgba(109,40,217,.55), transparent 62%), radial-gradient(55% 60% at 84% 26%, rgba(59,130,246,.38), transparent 62%);',
+    precaution: 'Contraste inégal : les deux nappes se chevauchent. À utiliser avec un voile sombre ou un texte très contrasté ; vérifie le contraste dans l’éditeur.',
+  },
+  {
+    id: 'transition-clair', nom: 'Transition clair → section bleu pâle', kind: 'css', type: 'Transition de sections', tone: 'clair', ambiance: 'Calme', layouts: ALL_LAYOUTS, base: '#ffffff',
+    source: 'inspiré de la recette « sections alternées » du rapport Landing pages (26 déc. 2026)',
+    css: 'background-image: linear-gradient(180deg, #ffffff 0%, #f5f8ff 62%, #dbe7ff 100%);',
+    precaution: 'Prévois la section suivante dans la couleur d’arrivée (#dbe7ff) pour un raccord net, sinon le dégradé se coupe.',
+  },
+  {
+    id: 'transition-nuit', nom: 'Transition nuit → section ardoise', kind: 'css', type: 'Transition de sections', tone: 'sombre', ambiance: 'Nuit', layouts: ALL_LAYOUTS, base: '#0a0c12',
+    source: 'inspiré de la recette « sections alternées » du rapport Landing pages (26 déc. 2026)',
+    css: 'background-image: linear-gradient(180deg, #0a0c12 0%, #101827 68%, #1b2a44 100%);',
+    precaution: 'Prévois la section suivante dans la couleur d’arrivée (#1b2a44) pour un raccord net.',
+  },
+];
+
+const V3_DESIGN = [
+  {
+    id: 'verre-depoli-clair', nom: 'Verre dépoli clair', kind: 'design', type: 'Verre', tone: 'clair', ambiance: 'Calme', layouts: ALL_LAYOUTS, base: '#e9eef8',
+    source: '21st.dev — Glass Fold (Meer bahadin)',
+    decor: `<div class="p p-glass p-tr" aria-hidden="true"><div class="p-dots"><i></i><i></i><i></i></div><b>Nouveau projet</b><i class="p-line"></i><i class="p-line"></i><i class="p-line"></i><span class="p-cta">Lancer</span></div>`,
+    precaution: 'Glassmorphism : contraste fragile pour du texte posé sur la carte en verre. Garde le titre sur le fond, pas sur le verre. Performance : backdrop-filter est coûteux sur les téléphones anciens ; limite-le à une carte ou à la barre de nav.',
+  },
+  {
+    id: 'verre-depoli-nuit', nom: 'Verre dépoli nuit', kind: 'design', type: 'Verre', tone: 'sombre', ambiance: 'Technique', layouts: ALL_LAYOUTS, base: '#0a1016',
+    source: '21st.dev — Glass Fold (Meer bahadin)',
+    decor: `<div class="p p-glass p-tr" aria-hidden="true"><div class="p-dots"><i></i><i></i><i></i></div><b>Nouveau projet</b><i class="p-line"></i><i class="p-line"></i><i class="p-line"></i><span class="p-cta">Lancer</span></div>`,
+    precaution: 'Glassmorphism : contraste fragile sur le verre, garde le titre sur le fond. Performance : backdrop-filter coûteux sur mobile ancien ; réserve-le à une carte ou à la barre de nav.',
+  },
+];
+
+export const BACKGROUNDS = [...CSS_BACKGROUNDS, ...DESIGN_BACKGROUNDS, ...PRODUCT_BACKGROUNDS, ...V3_CSS, ...V3_DESIGN, ...PHOTOS];
+export const CSS_BACKGROUND_COUNT = CSS_BACKGROUNDS.length + V3_CSS.length;
+export const DESIGN_COUNT = DESIGN_BACKGROUNDS.length + V3_DESIGN.length;
 export const PRODUCT_COUNT = PRODUCT_BACKGROUNDS.length;
 export const PHOTO_COUNT = PHOTOS.length;
 

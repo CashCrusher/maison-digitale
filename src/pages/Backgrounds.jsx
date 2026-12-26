@@ -37,7 +37,7 @@ export default function Backgrounds({ state, setState, toast }) {
       if (ambiance && b.ambiance !== ambiance) return false;
       if (layout && !(b.layouts || []).includes(layout)) return false;
       if (nq) {
-        const hay = norm([b.nom, b.type, b.tone, b.ambiance, b.source, b.exemple, KIND_LABELS[b.kind]].join(' '));
+        const hay = norm([b.nom, b.type, b.tone, b.ambiance, b.source, b.exemple, b.precaution || '', KIND_LABELS[b.kind]].join(' '));
         if (!hay.includes(nq)) return false;
       }
       return true;
@@ -184,6 +184,11 @@ export default function Backgrounds({ state, setState, toast }) {
                 <p className="card-note">
                   <b>Source :</b> {b.source}
                 </p>
+                {b.precaution ? (
+                  <p className="card-note card-warn">
+                    <b>Précaution :</b> {b.precaution}
+                  </p>
+                ) : null}
                 {b.kind === 'photo' ? (
                   <>
                     <p className="card-note">

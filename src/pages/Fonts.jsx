@@ -46,6 +46,33 @@ export default function Fonts({ state, setState, toast }) {
         </div>
       </div>
 
+      <section className="rule-panel" aria-label="Repère de tailles">
+        <h3>Repère de tailles pour un hero lisible</h3>
+        <div className="rule-grid rule-grid-4">
+          <div className="rule-item">
+            <span className="rule-pct">16–18 px</span>
+            <strong>Texte courant</strong>
+            <p>Jamais moins de 16 px sur mobile pour le sous-titre et les boutons.</p>
+          </div>
+          <div className="rule-item">
+            <span className="rule-pct">≈ 1,5</span>
+            <strong>Interlignage</strong>
+            <p>Un interlignage d’environ 1,5 pour les paragraphes, 1,05 à 1,1 pour un grand titre.</p>
+          </div>
+          <div className="rule-item">
+            <span className="rule-pct">36 px / 56–80 px</span>
+            <strong>Titre</strong>
+            <p>Environ 36 px sur mobile, 56 à 80 px sur bureau. Au-delà, réserve-le à une disposition typographique.</p>
+          </div>
+          <div className="rule-item">
+            <span className="rule-pct">45–75</span>
+            <strong>Caractères par ligne</strong>
+            <p>Garde des lignes de 45 à 75 caractères : au-delà, l’œil se perd.</p>
+          </div>
+        </div>
+        <p className="hint">L’éditeur applique ces repères : le sous-titre est borné à 58 caractères par ligne et la taille du titre se règle entre 38 et 110 px sur bureau, avec une réduction automatique sur mobile.</p>
+      </section>
+
       <div className="filters">
         <label className="field">
           <span>Rechercher</span>

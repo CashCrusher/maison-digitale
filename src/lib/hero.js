@@ -20,6 +20,12 @@ function safeColor(c, fallback) {
   return normalizeHex(c) || fallback;
 }
 
+const LAYOUT_IDS = [
+  'center', 'split-left', 'split-right', 'image-bg', 'form', 'bento',
+  'horizontal', 'titre-images', 'centre-visuel', 'centre-images', 'typo', 'split-screen', 'video', 'interactif', 'image-hauteur',
+];
+const NAV_TYPE_IDS = ['auto', 'logo', 'logo-bouton', 'ancres', 'collante', 'transparente', 'pilule', 'hamburger', 'barre-basse'];
+
 function pick(list, id, fallback) {
   return list.some((x) => x.id === id) ? id : fallback;
 }
@@ -35,18 +41,43 @@ export function safeState(state) {
     : [{ v: '10 000', l: 'équipes équipées' }, { v: '4,8/5', l: 'de satisfaction' }, { v: '99,9 %', l: 'de disponibilité' }];
   return {
     nom: s.nom || 'Mon hero',
-    layout: ['center', 'split-left', 'split-right', 'image-bg', 'form', 'bento'].includes(s.layout) ? s.layout : 'center',
+    layout: LAYOUT_IDS.includes(s.layout) ? s.layout : 'center',
     bgId: bg.id,
     fontId: s.fontId,
     paletteId: s.paletteId || '',
     visual: pick(VISUALS, s.visual, 'capture'),
     chrome: {
       menu: pick(MENUS, ch.menu, 'simple'),
+      navType: NAV_TYPE_IDS.includes(ch.navType) ? ch.navType : 'auto',
       annonce: String(ch.annonce || '').slice(0, 90),
       preuve: pick(PREUVE_PLACES, ch.preuve, 'inline'),
       compteur: Boolean(ch.compteur),
+      inlineAt: Array.isArray(ch.inlineAt) ? ch.inlineAt : null,
+      sideImages: Array.isArray(ch.sideImages) ? ch.sideImages : null,
+      videoPoster: ch.videoPoster || null,
+      videoUrl: String(ch.videoUrl || '').slice(0, 500),
+      image: ch.image || null,
     },
     stats,
+    calc: s.calc && typeof s.calc === 'object' ? {
+      label: String(s.calc.label || 'Montant'),
+      min: Number(s.calc.min) || 0,
+      max: Number(s.calc.max) || 100,
+      step: Number(s.calc.step) || 1,
+      value: Number(s.calc.value) || 0,
+      resultLabel: String(s.calc.resultLabel || 'Résultat'),
+      resultPrefix: String(s.calc.resultPrefix || ''),
+      resultSuffix: String(s.calc.resultSuffix || ''),
+      factor: Number(s.calc.factor) || 1,
+      note: String(s.calc.note || ''),
+    } : null,
+    split: s.split && typeof s.split === 'object' ? {
+      badge: String(s.split.badge || ''),
+      title: String(s.split.title || 'Un second public, un second bouton'),
+      subtitle: String(s.split.subtitle || ''),
+      cta: String(s.split.cta || 'Découvrir'),
+      risk: String(s.split.risk || ''),
+    } : null,
     titleSize: Math.min(110, Math.max(36, Number(s.titleSize) || 58)),
     contentWidth: Math.min(1360, Math.max(760, Number(s.contentWidth) || 1120)),
     colors: {
@@ -337,9 +368,19 @@ function annonceHtml(s) {
 }
 
 function navHtml(s) {
-  const menu = s.chrome.menu;
-  if (menu === 'aucun') return `<header class="nav"><span class="brand"><span class="brand-dot"></span>${esc(s.content.brand)}</span></header>`;
+  const brand = `<span class="brand"><span class="brand-dot"></span>${esc(s.content.brand)}</span>`;
   const links = `<a href="#produit">Produit</a><a href="#tarifs">Tarifs</a><a href="#contact">Contact</a>`;
+  const nt = s.chrome.navType || 'auto';
+  if (nt === 'logo') return `<header class="nav nav-logo">${brand}</header>`;
+  if (nt === 'logo-bouton') return `<header class="nav nav-logobtn">${brand}<a class="btn btn-nav" href="#">${esc(s.content.cta)}</a></header>`;
+  if (nt === 'ancres') return `<header class="nav nav-ancres">${brand}<nav class="nav-links" aria-label="Navigation principale">${links}</nav></header>`;
+  if (nt === 'collante') return `<header class="nav nav-sticky">${brand}<nav class="nav-links" aria-label="Navigation principale">${links}</nav><a class="nav-cta" href="#">Essayer</a></header>`;
+  if (nt === 'transparente') return `<header class="nav nav-trans">${brand}<nav class="nav-links" aria-label="Navigation principale">${links}</nav><a class="nav-cta" href="#">Essayer</a></header>`;
+  if (nt === 'pilule') return `<div class="nav-pilule-wrap"><header class="nav nav-pilule">${brand}<nav class="nav-links" aria-label="Navigation principale">${links}</nav><a class="nav-cta" href="#">Essayer</a></header></div>`;
+  if (nt === 'hamburger') return `<header class="nav nav-burger">${brand}<button type="button" class="burger-btn" aria-expanded="false" aria-controls="hero-menu" aria-label="Ouvrir le menu"><i></i><i></i><i></i></button></header><div class="burger-panel" id="hero-menu" hidden><nav class="burger-links" aria-label="Navigation principale">${links}</nav><a class="btn" href="#">${esc(s.content.cta)}</a></div>`;
+  if (nt === 'barre-basse') return `<header class="nav nav-logo">${brand}</header><div class="barre-basse"><span class="bb-brand">${esc(s.content.brand)}</span><a class="btn" href="#">${esc(s.content.cta)}</a></div>`;
+  const menu = s.chrome.menu;
+  if (menu === 'aucun') return `<header class="nav">${brand}</header>`;
   if (menu === 'capsules') {
     return `<header class="nav nav-caps">
         <span class="brand"><span class="brand-dot"></span>${esc(s.content.brand)}</span>
@@ -358,6 +399,65 @@ function navHtml(s) {
         <span class="brand"><span class="brand-dot"></span>${esc(s.content.brand)}</span>
         <nav class="nav-links" aria-label="Navigation principale">${links}</nav>
       </header>`;
+}
+
+// ————————————————————————— Briques des nouveaux formats
+function photoThumb(id) {
+  const b = backgroundById(id);
+  return b && b.thumb ? b.thumb : '';
+}
+
+function titleInlineHtml(s) {
+  const words = String(s.content.title || '').trim().split(/\s+/);
+  const at = Array.isArray(s.chrome.inlineAt) && s.chrome.inlineAt.length
+    ? s.chrome.inlineAt
+    : [1, Math.max(2, words.length - 2)];
+  let capDone = false;
+  const parts = words.map((w, i) => {
+    if (at.includes(i) && i > 0 && i < words.length) {
+      if (!capDone) {
+        capDone = true;
+        return `<span class="inl inl-cap" aria-hidden="true"><i></i><i></i><i></i><em>${esc(s.content.brand)}</em></span><span class="sr-only">${esc(w)} </span>`;
+      }
+      return `<span class="inl inl-shot" aria-hidden="true"><b></b><b></b><b></b><i></i><i></i><i></i></span><span class="sr-only">${esc(w)} </span>`;
+    }
+    return esc(w);
+  });
+  return parts.join(' ');
+}
+
+function sideImagesHtml(s) {
+  const ids = Array.isArray(s.chrome.sideImages) && s.chrome.sideImages.length >= 4
+    ? s.chrome.sideImages
+    : ['photo-21', 'photo-15', 'photo-33', 'photo-03'];
+  const cell = (id, cls) => `<div class="ci-img ${cls}"><img src="${esc(photoThumb(id))}" alt="" loading="lazy"></div>`;
+  return { left: cell(ids[0], 'ci-a') + cell(ids[1], 'ci-b'), right: cell(ids[2], 'ci-c') + cell(ids[3], 'ci-d') };
+}
+
+function videoHtml(s) {
+  const poster = photoThumb(s.chrome.videoPoster || 'photo-22');
+  const url = String(s.chrome.videoUrl || '').trim();
+  const media = url
+    ? `<video class="video-real" muted playsinline preload="none" poster="${esc(poster)}"><source src="${esc(url)}" type="video/mp4"></video>`
+    : `<img class="video-poster" src="${esc(poster)}" alt="" loading="lazy">`;
+  return `<div class="video-block" data-video>
+        ${media}
+        <button type="button" class="video-play" data-video-btn aria-label="Lire la vidéo"><span class="play-tri" aria-hidden="true"></span></button>
+        <div class="video-bar" aria-hidden="true"><span class="video-progress"><i></i></span><em class="video-time">0:00</em></div>
+      </div>
+      <p class="video-note">Aperçu · lecture sans son, clic pour lancer${url ? '' : ' (démonstration)'}</p>`;
+}
+
+function calcHtml(s) {
+  const c = s.calc || { label: 'Montant', min: 0, max: 100, step: 1, value: 50, resultLabel: 'Résultat', resultPrefix: '', resultSuffix: '', factor: 1, note: '' };
+  const val = Number(c.value) || 0;
+  const init = Math.round(val * (Number(c.factor) || 1));
+  return `<div class="calc-card" data-calc data-factor="${Number(c.factor) || 1}" data-prefix="${esc(c.resultPrefix || '')}" data-suffix="${esc(c.resultSuffix || '')}">
+        <label class="calc-label" for="calc-range">${esc(c.label)}</label>
+        <div class="calc-row"><input id="calc-range" type="range" min="${Number(c.min)}" max="${Number(c.max)}" step="${Number(c.step)}" value="${val}" aria-label="${esc(c.label)}"><output class="calc-value" for="calc-range">${val}${c.unit ? ' ' + esc(c.unit) : ''}</output></div>
+        <div class="calc-result"><small>${esc(c.resultLabel)}</small><strong data-calc-result>${esc(c.resultPrefix || '')}${init}${esc(c.resultSuffix || '')}</strong></div>
+        ${c.note ? `<p class="calc-note">${esc(c.note)}</p>` : ''}
+      </div>`;
 }
 
 function copyBody(s, opts = {}) {
@@ -458,6 +558,191 @@ function heroBody(s) {
       </div>
     </section>`;
   }
+  // ————— Nouveaux formats v3
+  if (L === 'horizontal') {
+    const c = s.content;
+    return `<section class="hero layout-horizontal" aria-label="Hero ${esc(c.brand)}">
+      ${deco}
+      <div class="wrap">
+      ${annonceHtml(s)}
+      ${navHtml(s)}
+      <div class="h-head">
+        <div class="copy h-left">
+          ${c.badge ? `<span class="badge">${esc(c.badge)}</span>` : ''}
+          <h1>${esc(c.title)}</h1>
+        </div>
+        <div class="copy h-right">
+          ${c.subtitle ? `<p class="sub">${esc(c.subtitle)}</p>` : ''}
+          ${actionsHtml(s, false)}
+          ${c.risk ? `<p class="risk">${esc(c.risk)}</p>` : ''}
+          ${statsHtml(s)}
+          ${s.chrome.preuve === 'inline' ? proofHtml(s, 'proof-inline') : ''}
+        </div>
+      </div>
+      ${visualHtml(s)}
+      ${band}
+      </div>
+    </section>`;
+  }
+  if (L === 'titre-images') {
+    const c = s.content;
+    return `<section class="hero layout-titre-images" aria-label="Hero ${esc(c.brand)}">
+      ${deco}
+      <div class="scatter" aria-hidden="true"><span class="sc s1"></span><span class="sc s2"></span><span class="sc s3"></span><span class="sc s4"></span></div>
+      <div class="wrap">
+      ${annonceHtml(s)}
+      ${navHtml(s)}
+      <div class="ti-body">
+        <div class="copy">
+          ${c.badge ? `<span class="badge">${esc(c.badge)}</span>` : ''}
+          <h1 class="title-inline">${titleInlineHtml(s)}</h1>
+          ${c.subtitle ? `<p class="sub">${esc(c.subtitle)}</p>` : ''}
+          ${actionsHtml(s, false)}
+          ${c.risk ? `<p class="risk">${esc(c.risk)}</p>` : ''}
+          ${s.chrome.preuve === 'inline' ? proofHtml(s, 'proof-inline') : ''}
+        </div>
+      </div>
+      ${band}
+      </div>
+    </section>`;
+  }
+  if (L === 'centre-visuel') {
+    const c = s.content;
+    return `<section class="hero layout-centre-visuel" aria-label="Hero ${esc(c.brand)}">
+      ${deco}
+      <div class="wrap">
+      ${annonceHtml(s)}
+      ${navHtml(s)}
+      <div class="center">
+        <div class="copy">
+          ${c.badge ? `<span class="badge">${esc(c.badge)}</span>` : ''}
+          <h1>${esc(c.title)}</h1>
+        </div>
+        ${visualHtml(s)}
+        <div class="copy cv-after">
+          ${c.subtitle ? `<p class="sub">${esc(c.subtitle)}</p>` : ''}
+          ${actionsHtml(s, false)}
+          ${c.risk ? `<p class="risk">${esc(c.risk)}</p>` : ''}
+          ${statsHtml(s)}
+          ${s.chrome.preuve === 'inline' ? proofHtml(s, 'proof-inline') : ''}
+        </div>
+      </div>
+      ${band}
+      </div>
+    </section>`;
+  }
+  if (L === 'centre-images') {
+    const si = sideImagesHtml(s);
+    return `<section class="hero layout-centre-images" aria-label="Hero ${esc(s.content.brand)}">
+      ${deco}
+      <div class="wrap">
+      ${annonceHtml(s)}
+      ${navHtml(s)}
+      <div class="ci-grid">
+        <div class="ci-col ci-left">${si.left}</div>
+        ${copyBody(s, { stats: true })}
+        <div class="ci-col ci-right">${si.right}</div>
+      </div>
+      ${band}
+      </div>
+    </section>`;
+  }
+  if (L === 'typo') {
+    return `<section class="hero layout-typo" aria-label="Hero ${esc(s.content.brand)}">
+      ${deco}
+      <div class="wrap">
+      ${annonceHtml(s)}
+      ${navHtml(s)}
+      <div class="center typo-body">
+        ${copyBody(s, { stats: true })}
+      </div>
+      ${band}
+      </div>
+    </section>`;
+  }
+  if (L === 'split-screen') {
+    const c = s.content;
+    const sp = s.split || {};
+    return `<section class="hero layout-split-screen" aria-label="Hero ${esc(c.brand)}">
+      ${deco}
+      <div class="wrap">
+      ${annonceHtml(s)}
+      ${navHtml(s)}
+      <div class="ss-grid">
+        <div class="ss-half ss-a">
+          ${c.badge ? `<span class="badge">${esc(c.badge)}</span>` : ''}
+          <h1>${esc(c.title)}</h1>
+          ${c.subtitle ? `<p class="sub">${esc(c.subtitle)}</p>` : ''}
+          ${actionsHtml(s, false)}
+          ${c.risk ? `<p class="risk">${esc(c.risk)}</p>` : ''}
+          ${s.chrome.preuve === 'inline' ? proofHtml(s, 'proof-inline') : ''}
+        </div>
+        <div class="ss-half ss-b">
+          ${sp.badge ? `<span class="badge">${esc(sp.badge)}</span>` : ''}
+          <h2 class="ss-title">${esc(sp.title || 'Un second public, un second bouton')}</h2>
+          ${sp.subtitle ? `<p class="sub">${esc(sp.subtitle)}</p>` : ''}
+          <div class="actions"><a class="btn" href="#">${esc(sp.cta || c.cta)}</a></div>
+          ${sp.risk ? `<p class="risk">${esc(sp.risk)}</p>` : ''}
+        </div>
+      </div>
+      ${band}
+      </div>
+    </section>`;
+  }
+  if (L === 'video') {
+    return `<section class="hero layout-video" aria-label="Hero ${esc(s.content.brand)}">
+      ${deco}
+      <div class="wrap">
+      ${annonceHtml(s)}
+      ${navHtml(s)}
+      <div class="grid">
+        <div class="col">${copyBody(s, { stats: true })}</div>
+        <div class="col video-col">${videoHtml(s)}</div>
+      </div>
+      ${band}
+      </div>
+    </section>`;
+  }
+  if (L === 'interactif') {
+    return `<section class="hero layout-interactif" aria-label="Hero ${esc(s.content.brand)}">
+      ${deco}
+      <div class="wrap">
+      ${annonceHtml(s)}
+      ${navHtml(s)}
+      <div class="grid">
+        <div class="col">${copyBody(s, { stats: true })}</div>
+        <div class="col calc-col">${calcHtml(s)}</div>
+      </div>
+      ${band}
+      </div>
+    </section>`;
+  }
+  if (L === 'image-hauteur') {
+    const c = s.content;
+    const img = photoThumb(s.chrome.image || 'photo-02');
+    return `<section class="hero layout-image-hauteur" aria-label="Hero ${esc(c.brand)}">
+      ${deco}
+      <div class="wrap ih-wrap">
+      <div class="ih-grid">
+        <div class="ih-left">
+          ${annonceHtml(s)}
+          ${navHtml(s)}
+          <div class="copy ih-copy">
+            ${c.badge ? `<span class="badge">${esc(c.badge)}</span>` : ''}
+            <h1>${esc(c.title)}</h1>
+            ${c.subtitle ? `<p class="sub">${esc(c.subtitle)}</p>` : ''}
+            ${actionsHtml(s, false)}
+            ${c.risk ? `<p class="risk">${esc(c.risk)}</p>` : ''}
+            ${statsHtml(s)}
+            ${s.chrome.preuve === 'inline' ? proofHtml(s, 'proof-inline') : ''}
+          </div>
+        </div>
+        <div class="ih-img" aria-hidden="true"><img src="${esc(img)}" alt=""></div>
+      </div>
+      ${band}
+      </div>
+    </section>`;
+  }
   // center (par défaut)
   return `<section class="hero layout-center" aria-label="Hero ${esc(s.content.brand)}">
       ${deco}
@@ -479,12 +764,14 @@ function heroCss(s) {
   const bg = backgroundById(s.bgId);
   const c = s.colors;
   const layers = bgLayers(s, bg);
-  const h1Mobile = Math.min(52, Math.max(30, Math.round(s.titleSize * 0.58)));
+  const h1Mobile = s.layout === 'typo'
+    ? Math.min(56, Math.max(34, Math.round(s.titleSize * 0.44)))
+    : Math.min(52, Math.max(30, Math.round(s.titleSize * 0.58)));
   const line = mixHex(c.ink, c.bg, 0.16);
   const soft = mixHex(c.ink, c.bg, 0.055);
   const darkTone = bg.tone === 'sombre';
   const shadow = darkTone ? 'rgba(0,0,0,.55)' : 'rgba(15,20,35,.22)';
-  const hasDecor = (bg.kind === 'design' || bg.kind === 'produit') && bg.decor;
+  const hasDecor = Boolean(bg.decor);
 
   return `:root {
     --bg: ${c.bg};
@@ -517,6 +804,7 @@ function heroCss(s) {
   .hero {
     position: relative;
     overflow: hidden;
+    overflow: clip;
     min-height: 100svh;
     display: flex;
     flex-direction: column;
@@ -788,6 +1076,145 @@ function heroCss(s) {
   .tile-link { font-size: 15px; font-weight: 600; color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 4px; }
   .tile-note { margin: 0; font-size: 14px; line-height: 1.5; color: var(--muted); }
 
+  /* ————————— Barres de navigation (8 types) */
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .btn-nav { min-height: 44px; padding: 0 18px; font-size: 14px; border-radius: 10px; box-shadow: none; }
+  .nav-logo { justify-content: flex-start; }
+  .nav-logobtn { justify-content: space-between; }
+  .nav-ancres .nav-links a { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 5px; }
+  .nav-ancres .nav-links a:hover { text-decoration-color: var(--accent); }
+  .nav-sticky, .nav-trans { position: sticky; top: 0; z-index: 7; }
+  .nav-sticky { background: var(--bg); border-bottom: 1px solid var(--line); margin: 0 -28px; padding: 0 28px; }
+  .nav-trans { margin: 0 -28px; padding: 0 28px; background: transparent; border-bottom: 1px solid transparent; transition: background-color .25s ease, border-color .25s ease, box-shadow .25s ease; }
+  .nav-trans.is-scrolled { background: var(--bg); border-bottom-color: var(--line); box-shadow: 0 12px 30px -22px rgba(0,0,0,.45); }
+  .nav-pilule-wrap { position: sticky; top: 12px; z-index: 7; display: flex; justify-content: center; margin: 2px 0 6px; }
+  .nav-pilule { height: auto; min-height: 56px; padding: 8px 10px 8px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); box-shadow: 0 22px 44px -24px rgba(0,0,0,.45); gap: 22px; width: auto; max-width: 100%; }
+  .nav-pilule .nav-links { gap: 20px; }
+  .burger-btn { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; width: 46px; height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--soft); cursor: pointer; }
+  .burger-btn i { display: block; width: 18px; height: 2px; border-radius: 2px; background: var(--ink); }
+  .burger-panel { position: absolute; top: 70px; right: 28px; z-index: 9; width: min(300px, calc(100% - 36px)); padding: 18px; border-radius: 18px; border: 1px solid var(--line); background: var(--surface); box-shadow: 0 34px 70px -30px rgba(0,0,0,.5); display: flex; flex-direction: column; gap: 14px; }
+  .burger-panel[hidden] { display: none; }
+  .burger-links { display: flex; flex-direction: column; gap: 4px; }
+  .burger-links a { padding: 11px 10px; border-radius: 10px; font-size: 15px; font-weight: 600; color: var(--ink); text-decoration: none; }
+  .burger-links a:hover { background: var(--soft); }
+  .burger-panel .btn { width: 100%; }
+  .barre-basse { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); z-index: 9; width: min(100%, 560px); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--surface); border: 1px solid var(--line); border-bottom: 0; border-radius: 20px 20px 0 0; box-shadow: 0 -22px 44px -28px rgba(0,0,0,.35); }
+  .bb-brand { font-family: var(--heading); font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .barre-basse .btn { min-height: 46px; padding: 0 20px; box-shadow: none; }
+  .hero:has(.barre-basse) .wrap { padding-bottom: 104px; }
+
+  /* ————————— Horizontale */
+  .layout-horizontal .h-head { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); gap: 44px; align-items: end; padding-top: 46px; }
+  .layout-horizontal .h-left { gap: 16px; }
+  .layout-horizontal .h-right { gap: 16px; padding-bottom: 4px; }
+  .layout-horizontal .h-right .sub { max-width: 46ch; }
+  .layout-horizontal .visual { margin-top: 42px; max-width: none; }
+  .layout-horizontal .h-right .proof-inline { margin-top: 4px; }
+
+  /* ————————— Titre avec images intégrées */
+  .layout-titre-images .wrap { position: relative; }
+  .layout-titre-images .ti-body { margin-top: auto; padding: 90px 0 30px; max-width: 1000px; }
+  .layout-titre-images .copy { gap: 20px; }
+  .title-inline { font-size: var(--h1); line-height: 1.04; letter-spacing: -0.035em; max-width: 15ch; display: block; }
+  .title-inline .inl { display: inline-flex; vertical-align: middle; margin: 0 0.08em; }
+  .inl-cap { align-items: center; gap: 5px; height: 0.78em; padding: 0 0.28em; border-radius: 999px; background: var(--accent); color: var(--accent-ink); box-shadow: 0 10px 24px -12px var(--accent); }
+  .inl-cap i { width: 0.11em; height: 0.11em; border-radius: 50%; background: currentColor; opacity: .55; display: block; }
+  .inl-cap em { font-style: normal; font-family: var(--body); font-weight: 700; font-size: 0.26em; line-height: 1; letter-spacing: 0; white-space: nowrap; }
+  .inl-shot { width: 1.55em; height: 0.86em; padding: 0.1em; border-radius: 0.16em; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 14px 30px -16px rgba(0,0,0,.45); flex-direction: column; justify-content: flex-end; gap: 0.06em; overflow: hidden; }
+  .inl-shot b { display: block; height: 0.055em; border-radius: 99px; background: var(--line); width: 100%; }
+  .inl-shot b:first-child { width: 46%; background: var(--accent); height: 0.085em; }
+  .inl-shot i { display: block; height: 0.16em; border-radius: 0.04em; background: var(--accent); opacity: .55; width: 100%; }
+  .inl-shot i:nth-of-type(2) { opacity: .35; }
+  .scatter { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+  .sc { position: absolute; display: block; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); box-shadow: 0 20px 40px -24px rgba(0,0,0,.35); }
+  .sc.s1 { width: 74px; height: 74px; right: 9%; top: 19%; transform: rotate(8deg); background: var(--accent); border-color: transparent; opacity: .9; border-radius: 22px; }
+  .sc.s2 { width: 54px; height: 54px; right: 22%; top: 34%; border-radius: 50%; opacity: .85; }
+  .sc.s3 { width: 96px; height: 30px; right: 6%; top: 48%; transform: rotate(-6deg); opacity: .8; background: var(--soft); }
+  .sc.s4 { width: 26px; height: 26px; left: 52%; top: 15%; transform: rotate(20deg); border-radius: 8px; opacity: .7; }
+
+  /* ————————— Centré, visuel entre titre et bouton */
+  .layout-centre-visuel .center { gap: 0; }
+  .layout-centre-visuel .visual { margin: 26px auto 30px; width: 100%; max-width: 780px; }
+  .layout-centre-visuel .cv-after { align-items: center; text-align: center; gap: 16px; }
+  .layout-centre-visuel .cv-after .sub { max-width: 52ch; }
+
+  /* ————————— Centré, texte encadré d’images */
+  .layout-centre-images .ci-grid { display: grid; grid-template-columns: minmax(0, .72fr) minmax(0, 1.5fr) minmax(0, .72fr); gap: 30px; align-items: center; padding-top: 30px; flex: 1; }
+  .layout-centre-images .ci-col { display: flex; flex-direction: column; gap: 20px; }
+  .layout-centre-images .ci-grid > .copy { align-items: center; text-align: center; margin: 0 auto; max-width: 620px; gap: 18px; }
+  .layout-centre-images .proof, .layout-centre-images .proof-citation { align-items: center; justify-content: center; }
+  .ci-img { overflow: hidden; border-radius: 18px; border: 1px solid var(--line); background: var(--surface); box-shadow: 0 34px 60px -36px rgba(0,0,0,.45); aspect-ratio: 4 / 3; }
+  .ci-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ci-a { transform: rotate(-2.5deg); }
+  .ci-b { transform: rotate(2deg) translateX(12px); }
+  .ci-c { transform: rotate(2.5deg); }
+  .ci-d { transform: rotate(-2deg) translateX(-12px); }
+
+  /* ————————— Typographique */
+  .layout-typo .center { justify-content: center; padding-top: 44px; }
+  .layout-typo .copy { gap: 22px; }
+  .layout-typo h1 { line-height: 0.94; letter-spacing: -0.045em; max-width: 13ch; }
+  .layout-typo .sub { font-size: clamp(18px, 1.6vw, 22px); }
+
+  /* ————————— Split screen */
+  .layout-split-screen .wrap { max-width: none; padding: 0; }
+  .layout-split-screen .annonce { margin-left: auto; margin-right: auto; }
+  .layout-split-screen .nav { padding: 0 28px; }
+  .layout-split-screen .ss-grid { display: grid; grid-template-columns: 1fr 1fr; flex: 1; }
+  .ss-half { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 18px; padding: 54px 44px 64px; min-height: 420px; }
+  .ss-a { background: transparent; }
+  .ss-b { background: var(--surface); border-left: 1px solid var(--line); }
+  .ss-half h1, .ss-title { margin: 0; font-family: var(--heading); font-weight: var(--h-weight); font-size: var(--h1); line-height: 1.05; letter-spacing: -0.03em; text-wrap: balance; }
+  .ss-title { font-size: calc(var(--h1) * .74); }
+  .ss-half .sub { max-width: 46ch; }
+  .ss-b .btn { background: var(--ink); color: var(--bg); box-shadow: none; }
+  .layout-split-screen .proof-band { padding: 26px 28px 30px; margin-top: 0; }
+  @media (min-width: 861px) {
+    .layout-split-screen .ss-half { padding-left: max(44px, calc((100vw - var(--maxw)) / 2 + 28px)); padding-right: 44px; }
+    .layout-split-screen .ss-b { padding-right: max(44px, calc((100vw - var(--maxw)) / 2 + 28px)); }
+  }
+
+  /* ————————— Vidéo */
+  .layout-video .video-col, .layout-interactif .calc-col { align-self: center; display: flex; flex-direction: column; gap: 10px; width: 100%; }
+  .video-block { position: relative; width: 100%; aspect-ratio: 16 / 10; border-radius: 18px; overflow: hidden; background: #0b0d12; border: 1px solid var(--line); box-shadow: 0 44px 80px -44px ${shadow}; }
+  .video-poster, .video-real { width: 100%; height: 100%; object-fit: cover; display: block; filter: saturate(.9); }
+  .video-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 78px; height: 78px; border: 0; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 20px 44px -14px rgba(0,0,0,.6); }
+  .play-tri { width: 0; height: 0; border-left: 22px solid currentColor; border-top: 14px solid transparent; border-bottom: 14px solid transparent; margin-left: 5px; }
+  .video-block.is-playing .play-tri { width: 20px; height: 26px; border: 0; border-left: 7px solid currentColor; border-right: 7px solid currentColor; margin-left: 0; }
+  .video-bar { position: absolute; left: 14px; right: 14px; bottom: 12px; display: flex; align-items: center; gap: 10px; }
+  .video-progress { flex: 1; height: 5px; border-radius: 99px; background: rgba(255,255,255,.35); overflow: hidden; display: block; }
+  .video-progress i { display: block; width: 0%; height: 100%; border-radius: 99px; background: #fff; }
+  .video-block.is-playing .video-progress i { animation: heroVid 12s linear forwards; }
+  @keyframes heroVid { to { width: 100%; } }
+  .video-time { font-style: normal; font-size: 11px; font-weight: 600; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+  .video-note { margin: 0; font-size: 12.5px; color: var(--muted); text-align: center; }
+
+  /* ————————— Interactive : calculateur */
+  .calc-card { width: 100%; max-width: 460px; margin-left: auto; padding: 26px; border-radius: 22px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 44px 80px -48px ${shadow}; display: flex; flex-direction: column; gap: 14px; color: var(--ink); }
+  .calc-label { font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+  .calc-row { display: flex; align-items: center; gap: 14px; }
+  .calc-row input[type="range"] { flex: 1; min-width: 0; height: 44px; accent-color: var(--accent); cursor: pointer; }
+  .calc-value { font-family: var(--heading); font-weight: var(--h-weight); font-size: 26px; letter-spacing: -0.02em; white-space: nowrap; min-width: 84px; text-align: right; }
+  .calc-result { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .calc-result small { font-size: 13px; color: var(--muted); }
+  .calc-result strong { font-family: var(--heading); font-weight: var(--h-weight); font-size: 34px; line-height: 1; letter-spacing: -0.03em; color: var(--accent); }
+  .calc-note { margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
+
+  /* ————————— Image pleine hauteur à droite */
+  .layout-image-hauteur .ih-wrap { max-width: none; padding: 0; display: block; }
+  .layout-image-hauteur .ih-grid { display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr); min-height: 100svh; }
+  .layout-image-hauteur .ih-left { display: flex; flex-direction: column; padding: 0 40px 56px max(28px, calc((100vw - var(--maxw)) / 2 + 28px)); }
+  .layout-image-hauteur .ih-copy { margin: auto 0; gap: 20px; max-width: 560px; }
+  .layout-image-hauteur .ih-img { position: relative; overflow: hidden; background: var(--soft); }
+  .layout-image-hauteur .ih-img img { width: 100%; height: 100%; min-height: 100svh; object-fit: cover; display: block; }
+  .layout-image-hauteur .ih-img::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--bg) 0%, transparent 26%); pointer-events: none; }
+  .layout-image-hauteur .proof-band { align-items: flex-start; text-align: left; margin-top: 0; padding: 0 40px 34px max(28px, calc((100vw - var(--maxw)) / 2 + 28px)); }
+  .layout-image-hauteur .proof-band .proof { justify-content: flex-start; }
+  .layout-image-hauteur .proof-band .logos { justify-content: flex-start; }
+
+  /* Verre dépoli : la carte de verre reste derrière, discrète sur les dispositions centrées et vidéo */
+  .layout-centre-visuel .bg-decor .p-glass, .layout-video .bg-decor .p-glass { top: auto; bottom: 3%; right: -2%; opacity: .5; }
+
   @media (max-width: 860px) {
     .wrap { padding: 0 18px 56px; }
     .annonce { margin-top: 12px; padding: 7px 12px; font-size: 12px; gap: 7px; }
@@ -840,8 +1267,96 @@ function heroCss(s) {
     .tile-visual { padding: 0; }
     .tile-proof .proof strong { font-size: 32px; }
     .tile-visual .float-cards, .tile-visual .collage-v { height: 320px; }
+    .nav-sticky, .nav-trans { margin: 0 -18px; padding: 0 18px; }
+    .nav-pilule { min-height: 52px; padding: 6px 8px 6px 14px; gap: 12px; }
+    .nav-pilule .nav-links { display: none; }
+    .burger-panel { right: 18px; top: 62px; }
+    .barre-basse { width: 100%; border-radius: 18px 18px 0 0; }
+    .layout-horizontal .h-head { grid-template-columns: 1fr; gap: 22px; padding-top: 22px; align-items: start; }
+    .layout-horizontal .visual { margin-top: 28px; }
+    .layout-titre-images .ti-body { padding: 64px 0 24px; }
+    .title-inline { max-width: 100%; }
+    .sc.s1 { width: 52px; height: 52px; right: 6%; top: 16%; }
+    .sc.s2 { width: 38px; height: 38px; right: 24%; top: 27%; }
+    .sc.s3 { width: 70px; height: 22px; right: 5%; top: 40%; }
+    .sc.s4 { display: none; }
+    .layout-centre-visuel .visual { margin: 18px auto 22px; }
+    .layout-centre-images .ci-grid { grid-template-columns: 1fr; gap: 22px; padding-top: 20px; }
+    .layout-centre-images .ci-col { flex-direction: row; gap: 12px; }
+    .ci-img { flex: 1; border-radius: 12px; aspect-ratio: 16 / 10; }
+    .ci-a, .ci-b, .ci-c, .ci-d { transform: none; }
+    .layout-split-screen .nav { padding: 0 18px; }
+    .layout-split-screen .ss-grid { grid-template-columns: 1fr; }
+    .ss-half { padding: 34px 18px 38px; min-height: 0; }
+    .ss-b { border-left: 0; border-top: 1px solid var(--line); }
+    .layout-split-screen .proof-band { padding: 24px 18px 28px; }
+    .calc-card { max-width: none; margin-left: 0; padding: 20px; }
+    .calc-result strong { font-size: 28px; }
+    .video-play { width: 64px; height: 64px; }
+    .layout-image-hauteur .ih-grid { grid-template-columns: 1fr; min-height: 0; }
+    .layout-image-hauteur .ih-left { padding: 0 18px 36px; }
+    .layout-image-hauteur .ih-img { height: 220px; }
+    .layout-image-hauteur .ih-img img { min-height: 220px; height: 220px; }
+    .layout-image-hauteur .ih-img::after { display: none; }
+    .layout-image-hauteur .proof-band { padding: 0 18px 28px; }
+    .layout-typo h1 { max-width: 100%; }
   }`;
 }
+
+const HERO_SCRIPT = `<script>
+(function () {
+  var hero = document.querySelector('.hero');
+  if (!hero) return;
+  var trans = hero.querySelector('.nav-trans');
+  if (trans) {
+    var onScroll = function () { trans.classList.toggle('is-scrolled', (window.scrollY || 0) > 24); };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+  var burger = hero.querySelector('.burger-btn');
+  var panel = hero.querySelector('#hero-menu');
+  if (burger && panel) {
+    burger.addEventListener('click', function () {
+      var open = panel.hasAttribute('hidden');
+      if (open) panel.removeAttribute('hidden'); else panel.setAttribute('hidden', '');
+      burger.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    panel.addEventListener('click', function (e) {
+      if (e.target && e.target.closest && e.target.closest('a')) {
+        panel.setAttribute('hidden', '');
+        burger.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+  var vid = hero.querySelector('[data-video]');
+  if (vid) {
+    var vbtn = vid.querySelector('[data-video-btn]');
+    var vreal = vid.querySelector('video');
+    if (vbtn) vbtn.addEventListener('click', function () {
+      var playing = vid.classList.toggle('is-playing');
+      vbtn.setAttribute('aria-label', playing ? 'Mettre la vidéo en pause' : 'Lire la vidéo');
+      if (vreal) { if (playing) { try { vreal.play(); } catch (e) {} } else { vreal.pause(); } }
+    });
+  }
+  var calc = hero.querySelector('[data-calc]');
+  if (calc) {
+    var range = calc.querySelector('input[type="range"]');
+    var out = calc.querySelector('[data-calc-result]');
+    var valOut = calc.querySelector('.calc-value');
+    var factor = parseFloat(calc.getAttribute('data-factor')) || 1;
+    var prefix = calc.getAttribute('data-prefix') || '';
+    var suffix = calc.getAttribute('data-suffix') || '';
+    var fmt = function (n) { return new Intl.NumberFormat('fr-FR').format(n); };
+    var update = function () {
+      var v = Number(range.value);
+      if (valOut) valOut.textContent = fmt(v);
+      if (out) out.textContent = prefix + fmt(Math.round(v * factor)) + suffix;
+    };
+    if (range) range.addEventListener('input', update);
+    update();
+  }
+})();
+</script>`;
 
 export function buildHeroHtml(inputState) {
   const s = safeState(inputState);
@@ -866,6 +1381,7 @@ export function buildHeroHtml(inputState) {
 <body>
   <!-- Hero « ${esc(layoutLabel(s.layout))} » · fond : ${esc(bg.nom)} (${esc(bg.type)}) · source : ${esc(bg.source)} · polices : ${esc(pair.nom)} -->
   ${heroBody(s)}
+  ${HERO_SCRIPT}
 </body>
 </html>
 `;

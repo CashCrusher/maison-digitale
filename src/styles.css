@@ -1564,3 +1564,40 @@ small.hint {
 .check-field input[type='checkbox'] { width: 20px; height: 20px; }
 .stats-edit { display: flex; flex-direction: column; gap: 8px; }
 .bg-card .mh { margin-bottom: 2px; }
+
+/* ————— v3 : précautions, règle 60-30-10, repère de tailles */
+.card-warn {
+  border-left: 3px solid #c2410c; padding: 8px 10px; border-radius: 0 8px 8px 0;
+  background: #fff7ed; color: #7c2d12 !important;
+}
+.card-warn b { color: #9a3412; }
+.rule-panel {
+  border: 1px solid var(--line, #e4e0d8); border-radius: 16px; padding: 18px 20px 16px;
+  background: #fff; margin: 0 0 20px; display: flex; flex-direction: column; gap: 12px;
+}
+.rule-panel h3 { margin: 0; font-size: 18px; }
+.rule-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.rule-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.rule-item {
+  border: 1px solid var(--line, #e4e0d8); border-radius: 12px; padding: 12px 14px;
+  display: flex; flex-direction: column; gap: 6px; background: #faf8f3;
+}
+.rule-item p { margin: 0; font-size: 13px; line-height: 1.5; color: #4a4f59; }
+.rule-item strong { font-size: 14px; }
+.rule-pct {
+  align-self: flex-start; font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px;
+  background: #ebe6da; color: #1c1b18;
+}
+.rule-pct.p60 { background: #1d4ed8; color: #fff; }
+.rule-pct.p30 { background: #c7d2fe; color: #1e1b4b; }
+.rule-pct.p10 { background: #c2410c; color: #fff; }
+.rule-bar { display: flex; height: 10px; border-radius: 99px; overflow: hidden; }
+.rule-bar i { display: block; }
+.rule-bar .p60 { width: 60%; background: #1d4ed8; }
+.rule-bar .p30 { width: 30%; background: #c7d2fe; }
+.rule-bar .p10 { width: 10%; background: #c2410c; }
+.field-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 860px) {
+  .rule-grid, .rule-grid-4 { grid-template-columns: 1fr; }
+  .field-3 { grid-template-columns: 1fr; }
+}

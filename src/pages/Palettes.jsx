@@ -76,6 +76,33 @@ export default function Palettes({ state, setState, toast }) {
         </div>
       </div>
 
+      <section className="rule-panel" aria-label="Règle 60-30-10">
+        <h3>La règle 60-30-10</h3>
+        <div className="rule-grid">
+          <div className="rule-item">
+            <span className="rule-pct p60">60 %</span>
+            <strong>Fond</strong>
+            <p>Couleur dominante : le fond de la page et du hero. C’est elle qui installe l’ambiance et porte le texte.</p>
+          </div>
+          <div className="rule-item">
+            <span className="rule-pct p30">30 %</span>
+            <strong>Secondaire</strong>
+            <p>Surfaces, cartes, titres secondaires, séparateurs et texte courant : la structure qui donne du rythme.</p>
+          </div>
+          <div className="rule-item">
+            <span className="rule-pct p10">10 %</span>
+            <strong>Accent</strong>
+            <p>Réservé aux actions et aux points clés : bouton principal, lien actif, chiffre qui compte. Trop d’accent tue l’accent.</p>
+          </div>
+        </div>
+        <div className="rule-bar" aria-hidden="true">
+          <i className="p60" />
+          <i className="p30" />
+          <i className="p10" />
+        </div>
+        <p className="hint">Dans chaque palette ci-dessous : le fond occupe la surface, la surface et l’encre structurent, le bouton reste le seul accent fort. Chaque contraste est vérifié (WCAG 2.2 AA : 4,5:1 pour le texte, 3:1 pour un bouton sur le fond).</p>
+      </section>
+
       <div className="filters">
         <label className="field">
           <span>Rechercher</span>
@@ -145,6 +172,11 @@ export default function Palettes({ state, setState, toast }) {
                       </button>
                     ))}
                   </div>
+                  {p.note ? (
+                    <p className="card-note card-warn">
+                      <b>Correction :</b> {p.note}
+                    </p>
+                  ) : null}
                   <ul className="pal-checks">
                     {checks.map((r) => (
                       <li key={r.label} className={r.pass ? 'ok' : 'ko'}>
